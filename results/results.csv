@@ -1,0 +1,5 @@
+mix,human_pct,var_gen10_pct,steady_state_pct
+pure_ai,0,27.9,0.0
+h10,10,53.1,48.1
+h25,25,73.9,73.5
+h50,50,89.3,89.3

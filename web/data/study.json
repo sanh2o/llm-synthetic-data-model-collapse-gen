@@ -1,0 +1,1 @@
+{"schema":"collapse-v1","mixes":[{"id":"pure_ai","label":"100% synthetic (0% human refresh)","human":0.0},{"id":"h10","label":"90% AI / 10% fresh human","human":0.1},{"id":"h25","label":"75% AI / 25% fresh human","human":0.25},{"id":"h50","label":"50% AI / 50% fresh human","human":0.5}]}

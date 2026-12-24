@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { varianceTrajectory, steadyStateVar } from '../web/js/model.js';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const data = JSON.parse(fs.readFileSync(path.join(root, 'web/data/study.json'), 'utf8'));
+
+test('4 training mixes listed', () => assert.equal(data.mixes.length, 4));
+test('gen 0 starts at exact 1.0', () => assert.equal(varianceTrajectory(20, 0, 0.12)[0].v, 1.0));
+test('pure AI collapses below 10% after 20 gens', () => assert.ok(varianceTrajectory(20, 0, 0.12)[20].v < 0.10));
+test('steadyStateVar(0) = 0 (total collapse)', () => assert.equal(steadyStateVar(0, 0.12), 0));
+test('25% human preserves > 70% steady variance', () => assert.ok(steadyStateVar(0.25, 0.12) > 0.70));
+test('50% human preserves > 88% steady variance', () => assert.ok(steadyStateVar(0.50, 0.12) > 0.88));
+test('higher humanFrac raises steady state', () => assert.ok(steadyStateVar(0.4, 0.12) > steadyStateVar(0.1, 0.12)));
+test('trajectory length = gens + 1', () => assert.equal(varianceTrajectory(15, 0.1, 0.12).length, 16));
+test('higher lossPerGen accelerates collapse', () => assert.ok(varianceTrajectory(10, 0, 0.25)[10].v < varianceTrajectory(10, 0, 0.05)[10].v));
+test('converges close to steadyStateVar at gen 40', () => { const ss=steadyStateVar(0.25,0.12); assert.ok(Math.abs(varianceTrajectory(40,0.25,0.12)[40].v - ss) < 0.01); });
+test('mixes sorted ascending by human share', () => { for(let i=0;i<3;i++) assert.ok(data.mixes[i].human < data.mixes[i+1].human); });
+test('10% human stays > 45% variance', () => assert.ok(steadyStateVar(0.10, 0.12) > 0.45));

@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>AI Synthetic-Data Model Collapse</title>
+<meta name="description" content="What happens to a model’s variance if it trains recursively on 100% AI-generated outputs for 20 generations?">
+<meta property="og:title" content="AI Synthetic-Data Model Collapse">
+<meta property="og:image" content="og-card.png">
+<link rel="stylesheet" href="css/site.css">
+</head><body>
+<header class="mast"><div class="in"></div></header>
+<main class="wrap">
+<section class="hero">
+  <div class="kicker">Tier 3 Audit · #397 · Meta-patterns & edge of civilization · MedScopeWorkbench · GLOBAL</div>
+  <h1>What happens to a model’s variance if it trains recursively on 100% AI-generated outputs for 20 generations?</h1>
+  <p class="thesis" id="thesis">Computing baseline from open parameters...</p>
+</section>
+<div class="kpis" id="kpis"></div>
+<div class="card panel" style="margin:16px 0">
+  <h3>Surviving distribution variance (%) after 10 recursive training generations</h3>
+  <div id="chart"></div>
+  <p class="small" style="margin:8px 0 0;color:var(--muted)" id="chart-note">Pure self-training forgets rare tails exponentially; mixing even 25% fresh human data anchors variance permanently!</p>
+</div>
+<div class="card panel">
+  <div class="sec-h"><h3 style="margin:0">Variance retention across synthetic/human mix ratios</h3><a class="small" href="calculator.html">Open interactive lab →</a></div>
+  <div class="tbl"><table id="tbl"></table></div>
+</div>
+</main>
+<footer><div class="in"></div></footer>
+<script type="module">
+import { COL, fmt, svg, text, scale, nice, ticks, hover, clear, renderChrome } from './js/kit.js';
+import { varianceTrajectory, steadyStateVar } from './js/model.js';
+renderChrome({ brandMain: "\u03c3\u00b2 Shrinks Every Gen", brandSub: "Shumailov et al. (2024) Audit", repo: "https://github.com/sanh2o/llm-synthetic-data-model-collapse-gen", tabs: [['home','index.html',"Overview"],['calc','calculator.html',"Calculator"],['meth','methods.html',"Methods"]], active: 'home', footerHtml: '<span>Open-data &amp; first-principles audit</span><span>MIT License</span>' });
+const data = await (await fetch('./data/study.json')).json();
+const rows=data.mixes.map(m=>({...m,v10:varianceTrajectory(10,m.human,0.12)[10].v*100,ss:steadyStateVar(m.human,0.12)*100}));
+document.getElementById('thesis').innerHTML = `Models eating their own outputs forget the tails first. With <strong>0% fresh human data</strong>, variance collapses to <strong>${rows[0].v10.toFixed(0)}% in 10 generations</strong> (heading to 0%). Keeping just <strong>25% fresh human text</strong> stabilizes variance at <strong>${rows[2].ss.toFixed(0)}%</strong>.`;
+document.getElementById('kpis').innerHTML = `<div class="kpi warn"><b>${rows[0].v10.toFixed(0)}%</b><span>100% AI @ Gen 10</span></div><div class="kpi"><b>${rows[1].ss.toFixed(0)}%</b><span>10% human steady</span></div><div class="kpi good"><b>${rows[2].ss.toFixed(0)}%</b><span>25% human steady</span></div><div class="kpi good"><b>${rows[3].ss.toFixed(0)}%</b><span>50% human steady</span></div>`;
+const W=680, H=195, sx=scale(0, 105, 225, W-75);
+const g=svg('svg',{viewBox:`0 0 ${W} ${H}`,class:'chart'},document.getElementById('chart'));
+rows.forEach((r,i)=>{const y=18+i*42;text(g,217,y+17,r.label,{'text-anchor':'end','font-size':10.5});const b=svg('rect',{x:225,y:y+2,width:Math.max(3,sx(r.ss)-225),height:24,rx:3,fill:r.ss<50?COL.terra:COL.teal},g);text(g,sx(r.ss)+6,y+18,`${r.ss.toFixed(1)}% steady`,{class:'lbl'});hover(b,`<b>${r.label}</b><br>Gen 10: ${r.v10.toFixed(1)}% · Steady: ${r.ss.toFixed(1)}%`);});
+document.getElementById('tbl').innerHTML = `<thead><tr><th>Mix</th><th class="num">Fresh Human</th><th class="num">Gen 10</th><th class="num">Steady State</th></tr></thead><tbody>`+rows.map(r=>`<tr><td>${r.label}</td><td class="num">${Math.round(r.human*100)}%</td><td class="num">${r.v10.toFixed(1)}%</td><td class="num">${r.ss.toFixed(1)}%</td></tr>`).join('')+`</tbody>`;
+</script>
+</body></html>
